@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "ftenoz-claude",
+  "description": "Claude Code eklentileri",
+  "owner": { "name": "ftenoz" },
+  "plugins": [
+    {
+      "name": "proje-iskeleti",
+      "source": "./plugins/proje-iskeleti",
+      "description": "Standart proje iskeleti ve alt agent düzeni (araştırmacı, uygulayıcı, gözden geçirici).",
+      "version": "1.0.0",
+      "category": "productivity"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "proje-iskeleti",
+  "version": "1.0.0",
+  "description": "Her proje klasörüne standart Claude Code yapısı kurar (CLAUDE.md, HANDOFF, DECISIONS, ayarlar) ve ana oturumun işi bölüp dağıttığı üç alt agent ekler: araştırmacı (Haiku), uygulayıcı (Sonnet), gözden geçirici (Sonnet).",
+  "author": { "name": "ftenoz" },
+  "license": "MIT",
+  "keywords": ["subagents", "project-template", "handoff", "turkish"]
+}
