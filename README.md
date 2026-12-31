@@ -47,3 +47,36 @@ Alt agent'lar kurulumdan sonra her projede kullanılabilir; Claude onları gerek
 ```
 /plugin marketplace update ftenoz-claude
 ```
+
+## Ortak standart
+
+.NET + Vue ürün repoları iki şeyi buradan alır:
+
+| Paylaşılan | Kaynağı | Üründeki yeri |
+|---|---|---|
+| CI | `.github/workflows/dotnet-vue-ci.yml` | `.github/workflows/ci.yml` içinden çağrılır |
+| `verify` skill'inin ortak kuralları | `standart/verify-ortak.md` | `.claude/skills/verify/ortak.md` (kopya) |
+
+Kod kütüphanesi ve ürüne özel kural paylaşılmaz. **Bu repo herkese açık:** şirket, müşteri, uygulama adı ya da adres yazma.
+
+Ürün, sürümü commit SHA'sı ile sabitler; buradaki yeni bir commit ürünleri kendiliğinden etkilemez:
+
+```yaml
+jobs:
+  ci:
+    name: CI
+    uses: ftenoz/claude-proje-iskeleti/.github/workflows/dotnet-vue-ci.yml@<40 haneli SHA> # v1.0.0
+```
+
+CI'daki "Ortak standart" işi, kopyanın sabitlenen sürümle aynı olduğunu denetler.
+
+**Yeni sürüm:** değişikliği PR ile birleştir, sonra `main` üzerinde `git tag -a v1.1.0 -m v1.1.0 && git push origin v1.1.0`.
+
+**Ürünü bağlama ya da güncelleme:** `ci.yml` yukarıdaki satırı içermeli (ilk seferde `@v1.0.0` yazman yeter). Sonra:
+
+```
+git fetch --tags
+bash scripts/esitle.sh <ürün-yolu> v1.1.0
+```
+
+Betik SHA'yı ve kopyayı yazar, commit atmaz. Testler: `bash scripts/test.sh`
