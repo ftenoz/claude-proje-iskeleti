@@ -1,0 +1,95 @@
+name: Ortak CI (.NET + Vue)
+
+# Ürün repoları bunu commit SHA'sı ile çağırır (README, "Ortak standart").
+# Beklenen düzen: global.json, web/ (npm test, build, e2e), docker-compose.dev.yml (postgres, s3, s3-init).
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Arka uç (birim + entegrasyon)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test --logger "console;verbosity=minimal"
+
+  frontend:
+    name: Ön yüz (Vitest + tip kontrolü + derleme)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - if: hashFiles('.github/scripts/*.test.mjs') != ''
+        run: node --test ../.github/scripts/*.test.mjs
+      - run: npm run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: docker compose -f docker-compose.dev.yml up -d --wait postgres s3
+      - run: docker compose -f docker-compose.dev.yml run --rm s3-init
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npm run e2e
+        working-directory: web
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7
+
+  standart:
+    name: Ortak standart
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: urun
+      - name: Sabitlenen sürümü oku
+        id: surum
+        run: |
+          # Yalnız SHA'yı bulur; çağrının biçimini ve sayısını denetle.sh denetler.
+          ref="$(grep -oE 'dotnet-vue-ci\.yml@[0-9a-f]{40}' urun/.github/workflows/ci.yml | head -n 1 | cut -d@ -f2 || true)"
+          if [ -z "$ref" ]; then
+            echo "::error::ci.yml ortak iş akışını 40 haneli commit SHA'sı ile çağırmalı."
+            exit 1
+          fi
+          echo "sha=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: ftenoz/claude-proje-iskeleti
+          ref: ${{ steps.surum.outputs.sha }}
+          path: standart
+      - run: bash standart/scripts/denetle.sh urun standart
