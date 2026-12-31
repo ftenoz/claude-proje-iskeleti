@@ -12,11 +12,15 @@ hata=0
 
 kaldi() { echo "KALDI: $1" >&2; hata=1; }
 
+# Tırnaklı ya da farklı yazılmış ikinci bir çağrı da sayılsın diye sayım gevşek, okuma katıdır.
+sayi="$(grep -vE '^[[:space:]]*#' "$CI" 2>/dev/null | grep -ciF 'ftenoz/claude-proje-iskeleti/.github/workflows/' || true)"
 ref="$(sed -nE "s#${CAGRI}([^[:space:]]+).*#\1#p" "$CI" 2>/dev/null || true)"
-if [ -z "$ref" ]; then
+if [ "$sayi" -eq 0 ]; then
   kaldi "ci.yml ortak iş akışını çağırmıyor ($CI)."
+elif [ "$sayi" -ne 1 ]; then
+  kaldi "ci.yml ortak iş akışını yalnız bir kez çağırmalı; bulunan: $sayi"
 elif ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-  kaldi "ci.yml ortak iş akışını bir kez ve 40 haneli commit SHA'sı ile çağırmalı; bulunan: $ref"
+  kaldi "ci.yml ortak iş akışını tırnaksız ve 40 haneli commit SHA'sı ile çağırmalı; bulunan: ${ref:-okunamadı}"
 fi
 
 if [ ! -f "$ASIL" ]; then

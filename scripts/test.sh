@@ -55,6 +55,13 @@ kaldi_ve_yazdi 'ortak.md'; sonuc 'ortak dosya yoksa kalır' $?
 urun_kur cagirmayan "$SHA2"; printf 'name: CI\n# uses: %s@%s\n' "$IS_AKISI" "$SHA2" > "$URUN/.github/workflows/ci.yml"; denetle
 kaldi_ve_yazdi 'ci.yml'; sonuc 'ortak iş akışını çağırmayan ürün kalır' $?
 
+for ikinci in "$IS_AKISI@$SHA1" "\"$IS_AKISI@main\"" "'FTENOZ/Claude-Proje-Iskeleti/.github/workflows/dotnet-vue-ci.yml@main'"; do
+  urun_kur iki-cagri "$SHA2 # v1.1.0"; printf '  ek:\n    uses: %s\n' "$ikinci" >> "$URUN/.github/workflows/ci.yml"; denetle
+  kaldi_ve_yazdi 'bir kez'; sonuc "ikinci çağrı kalır: $ikinci" $?
+  once="$(cat "$URUN/.github/workflows/ci.yml")"; esitle v1.0.0
+  [ "$KOD" -eq 1 ] && [ "$once" = "$(cat "$URUN/.github/workflows/ci.yml")" ]; sonuc '  esitle.sh da durur, dosya değişmez' $?
+done
+
 urun_kur esitlenen v1.0.0; rm -r "$URUN/.claude"; esitle v1.0.0
 [ "$KOD" -eq 0 ] && grep -qF "    uses: $IS_AKISI@$SHA1 # v1.0.0" "$URUN/.github/workflows/ci.yml" \
   && [ "$(cat "$URUN/.claude/skills/verify/ortak.md")" = 'ortak kurallar 1' ]

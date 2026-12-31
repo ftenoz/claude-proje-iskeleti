@@ -80,9 +80,10 @@ jobs:
       - name: Sabitlenen sürümü oku
         id: surum
         run: |
-          ref="$(sed -nE 's#^[[:space:]]*uses:[[:space:]]*ftenoz/claude-proje-iskeleti/\.github/workflows/dotnet-vue-ci\.yml@([^[:space:]]+).*#\1#p' urun/.github/workflows/ci.yml)"
-          if ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::ci.yml ortak iş akışını bir kez ve 40 haneli commit SHA'sı ile çağırmalı."
+          # Yalnız SHA'yı bulur; çağrının biçimini ve sayısını denetle.sh denetler.
+          ref="$(grep -oE 'dotnet-vue-ci\.yml@[0-9a-f]{40}' urun/.github/workflows/ci.yml | head -n 1 | cut -d@ -f2 || true)"
+          if [ -z "$ref" ]; then
+            echo "::error::ci.yml ortak iş akışını 40 haneli commit SHA'sı ile çağırmalı."
             exit 1
           fi
           echo "sha=$ref" >> "$GITHUB_OUTPUT"
